@@ -63,9 +63,10 @@ internal sealed class StdioClientSessionTransport : StreamClientSessionTransport
 
         // Closing the server's stdin is the portable graceful-shutdown signal for stdio transports.
         // Do this before waiting so a well-behaved server can finish its own cleanup and exit.
+        // Close it under the send lock: this cleanup usually runs on the read loop, concurrently with sends.
         try
         {
-            _process.StandardInput.Close();
+            await CloseServerInputAsync(_options.ShutdownTimeout).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

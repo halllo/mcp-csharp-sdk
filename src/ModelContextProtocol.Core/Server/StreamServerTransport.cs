@@ -16,8 +16,6 @@ namespace ModelContextProtocol.Server;
 /// </remarks>
 public class StreamServerTransport : TransportBase
 {
-    private static readonly byte[] s_newlineBytes = "\n"u8.ToArray();
-
     private readonly ILogger _logger;
 
     private readonly TextReader _inputReader;
@@ -74,11 +72,8 @@ public class StreamServerTransport : TransportBase
 
         try
         {
-            var json = JsonSerializer.SerializeToUtf8Bytes(message, McpJsonUtilities.JsonContext.Default.JsonRpcMessage);
             LogTransportSendingMessageSensitive(message);
-            await _outputStream.WriteAsync(json, cancellationToken).ConfigureAwait(false);
-            await _outputStream.WriteAsync(s_newlineBytes, cancellationToken).ConfigureAwait(false);
-            await _outputStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            await NewlineDelimitedJsonRpc.WriteMessageAsync(_outputStream, message, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
